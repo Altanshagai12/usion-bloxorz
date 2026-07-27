@@ -100,8 +100,9 @@ object-ийн key нь эх Flash өгөгдлийн column-major индекс (
 
 | | |
 | --- | --- |
-| URL | https://usion-bloxorz-production.up.railway.app/ |
-| Host | Railway — `usion-bloxorz` project/service, `npm start`, healthcheck `/health` |
+| URL | https://usion-bloxorz-production-2f03.up.railway.app/ |
+| Host | Railway — `usion-bloxorz` project/service (Uuganbayar's Projects), `npm start`, healthcheck `/health` |
+| Domain port | 8080 — Railway `PORT`-той таарах ёстой, эс бөгөөс edge 502 өгнө |
 | Usion service id | `bloxorz-3046b81f` (`service_type: game`, published) |
 | Leaderboard | `enabled: true`, `order: desc` — оноо нь хүрсэн үе (1–33) |
 | Icon | `/icon.png` (`npm run icon:build`-аар `cover.svg`-ээс үүсдэг) |
@@ -120,8 +121,8 @@ railway up -y -c --service usion-bloxorz
 
 ```powershell
 $env:USION_SERVICE_ID = 'bloxorz-3046b81f'
-$env:USION_SERVICE_URL = 'https://usion-bloxorz-production.up.railway.app'
-$env:USION_SERVICE_IMAGE = 'https://usion-bloxorz-production.up.railway.app/icon.png'
+$env:USION_SERVICE_URL = 'https://usion-bloxorz-production-2f03.up.railway.app'
+$env:USION_SERVICE_IMAGE = 'https://usion-bloxorz-production-2f03.up.railway.app/icon.png'
 $env:USION_API_TOKEN = '<usion_sk_ token>'
 npm run publish:service
 Remove-Item Env:USION_API_TOKEN
