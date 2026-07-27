@@ -354,17 +354,85 @@
     };
   }
 
-  function fallTransform(progress, direction) {
-    const axis = direction === 'up' || direction === 'down' ? 'x' : 'y';
-    const spin = (direction === 'right' || direction === 'down' ? 1 : -1) * progress * 0.9;
-    const drop = progress * progress * 14;
+  // A fall reads as a fall when the block topples before it drops: it turns over
+  // whatever edge last held it, then gravity takes over with the spin it earned.
+  const TIP_PHASE = 0.34;
+  const GRAVITY = 26;
+  const TIP_AXIS = {
+    right: { axis: 'y', sign: 1 },
+    left: { axis: 'y', sign: -1 },
+    down: { axis: 'x', sign: -1 },
+    up: { axis: 'x', sign: 1 },
+  };
+
+  function fallPlan(level, state, previous, direction, reason) {
+    const turn = TIP_AXIS[direction] || TIP_AXIS.right;
+    // The ground itself vanished, so there is no edge to turn over.
+    if (reason === 'fragile' || reason === 'bridge') return { mode: 'drop', ...turn };
+
+    const footprint = Core.cells(state);
+    const held = footprint.filter((cell) => Core.isSolid(level, state.bridgeMask, cell.x, cell.y));
+    if (held.length && held.length < footprint.length) {
+      const pivot = { x: 0, y: 0, z: 0 };
+      if (direction === 'right') pivot.x = Math.max(...held.map((cell) => cell.x)) + 1;
+      else if (direction === 'left') pivot.x = Math.min(...held.map((cell) => cell.x));
+      else if (direction === 'down') pivot.y = Math.max(...held.map((cell) => cell.y)) + 1;
+      else pivot.y = Math.min(...held.map((cell) => cell.y));
+      return { mode: 'tip', pivot, ...turn };
+    }
+
+    // Nothing holds it: keep turning over the edge it just rolled across.
+    const boxes = stateBoxes(previous);
+    const box = boxes[previous.cubes ? previous.active : 0];
+    return { mode: 'tip', pivot: rollPivot(box, direction).pivot, ...turn };
+  }
+
+  function fallTransform(plan, progress) {
+    const free = Math.max(0, progress - TIP_PHASE);
+    if (plan.mode === 'drop') {
+      const wobble = plan.sign * 0.3 * progress * progress;
+      const drop = GRAVITY * progress * progress;
+      return {
+        apply: (point) => {
+          const spun = rotate(point, { x: point.x, y: point.y, z: 0 }, plan.axis, wobble);
+          return { x: spun.x, y: spun.y, z: spun.z - drop };
+        },
+        normal: (normal) => rotateNormal(normal, plan.axis, wobble),
+      };
+    }
+    const tip = Math.min(1, progress / TIP_PHASE);
+    const angle = plan.sign * (HALF_TURN * 1.15 * Math.pow(tip, 1.7) + free * 2.4);
+    const drop = GRAVITY * free * free;
     return {
       apply: (point) => {
-        const spun = rotate(point, { x: point.x, y: point.y, z: 0 }, axis, spin);
-        return { x: spun.x, y: spun.y, z: spun.z - drop };
+        const turned = rotate(point, plan.pivot, plan.axis, angle);
+        return { x: turned.x, y: turned.y, z: turned.z - drop };
       },
-      normal: (normal) => rotateNormal(normal, axis, spin),
+      normal: (normal) => rotateNormal(normal, plan.axis, angle),
     };
+  }
+
+  function drawShards(context, cell, view, palette, progress) {
+    const center = { x: cell.x + 0.5, y: cell.y + 0.5 };
+    const corners = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    const spread = 0.16 * progress;
+    context.save();
+    context.globalAlpha = Math.max(0, 1 - progress * progress);
+    for (let index = 0; index < 4; index += 1) {
+      const from = corners[index];
+      const to = corners[(index + 1) % 4];
+      const drop = GRAVITY * progress * progress * (0.5 + index * 0.14);
+      const points = [center, { x: cell.x + from[0], y: cell.y + from[1] }, { x: cell.x + to[0], y: cell.y + to[1] }]
+        .map((point) => Layout.project({
+          x: point.x + (point.x - center.x) * spread,
+          y: point.y + (point.y - center.y) * spread,
+          z: -drop,
+        }, view));
+      polygon(context, points);
+      context.fillStyle = shade(palette.fragile, 0.9 - index * 0.11);
+      context.fill();
+    }
+    context.restore();
   }
 
   function frame(context, options) {
@@ -393,11 +461,16 @@
 
     const boxes = stateBoxes(animation && animation.from ? animation.from : state);
     if (animation && animation.kind === 'fall') {
-      const transform = fallTransform(animation.t, animation.direction);
+      if (animation.shattered) drawShards(context, animation.shattered, view, palette, animation.t);
+      const plan = animation.plan || { mode: 'drop', axis: 'y', sign: 1 };
+      const moving = animation.from.cubes ? animation.from.active : -1;
+      const fade = animation.t < 0.62 ? 1 : Math.max(0, 1 - (animation.t - 0.62) / 0.38);
       context.save();
-      context.globalAlpha = Math.max(0, 1 - animation.t * animation.t);
       for (const box of boxes) {
-        drawBox(context, box, view, palette, transform, {
+        // Only the cube that lost its footing falls; its twin stays put.
+        const falling = moving < 0 || box.index === moving;
+        context.globalAlpha = falling ? fade : 1;
+        drawBox(context, box, view, palette, falling ? fallTransform(plan, animation.t) : null, {
           color: animation.from.cubes ? palette.cube : palette.block,
         });
       }
@@ -423,5 +496,5 @@
     }
   }
 
-  return { FACES, PALETTES, boxCorners, frame, rollPivot, rotate, stateBoxes };
+  return { FACES, PALETTES, boxCorners, fallPlan, fallTransform, frame, rollPivot, rotate, stateBoxes };
 });

@@ -10,11 +10,11 @@
   const RECORDS_KEY = 'bloxorz-stage-records-v1';
   const LEVELS_URL = 'levels/levels.json';
   const ROLL_MS = 135;
-  const FALL_MS = 520;
+  const FALL_MS = 620;
   const WIN_MS = 420;
-  // Room for the HUD above and the pad/controls below. On a wide screen those
+  // Room for the HUD above and the round controls below. On a wide screen those
   // live in the corners the board never reaches, so the board can grow instead.
-  const INSETS = { portrait: { top: 108, bottom: 122 }, landscape: { top: 74, bottom: 74 } };
+  const INSETS = { portrait: { top: 108, bottom: 88 }, landscape: { top: 74, bottom: 68 } };
 
   const copy = {
     en: {
@@ -42,7 +42,7 @@
       loading: 'Loading records…',
       stageLabel: (stage) => `Stage ${stage}`,
       hints: {
-        plain: 'Roll the block into the hole — it only drops in standing on end.',
+        plain: 'Swipe to roll the block into the hole — it only drops in standing on end.',
         soft: 'Round switches fire under any part of the block.',
         heavy: 'X switches only fire with the block standing on end.',
         bridge: 'Switches raise and drop the bridges.',
@@ -75,7 +75,7 @@
       loading: 'Рекорд ачаалж байна…',
       stageLabel: (stage) => `${stage}-р үе`,
       hints: {
-        plain: 'Блокоо нүх рүү унага — зөвхөн босоо байрлалд л ордог.',
+        plain: 'Шудран блокоо нүх рүү унага — зөвхөн босоо байрлалд л ордог.',
         soft: 'Дугуй товч блокийн аль ч хэсэгт дарагдана.',
         heavy: 'X товч зөвхөн босоо блокийн жинд дарагдана.',
         bridge: 'Товчнууд гүүрийг нээж хаана.',
@@ -347,6 +347,7 @@
           from: state,
           direction: finished.direction,
           shattered: events.shattered,
+          plan: Render.fallPlan(level, state, finished.from, finished.direction, events.fell.reason),
           duration: FALL_MS,
         });
         return;
@@ -595,11 +596,6 @@
     winOverlay.hidden = true;
     if (stageIndex < levels.length - 1) loadStage(stageIndex + 1);
     else openStageMenu();
-  });
-
-  document.getElementById('pad').addEventListener('click', (event) => {
-    const move = event.target.closest('[data-move]')?.dataset.move;
-    if (move) applyMove(move);
   });
 
   document.addEventListener('click', (event) => {

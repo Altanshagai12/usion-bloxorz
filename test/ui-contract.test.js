@@ -8,6 +8,7 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 
 test('the page loads the production Usion SDK and every game module', () => {
   assert.match(html, /https:\/\/usions\.com\/usion-sdk\.js/);
@@ -26,9 +27,23 @@ test('every element the app reaches for exists in the page', () => {
   }
 });
 
-test('the pad drives the four grid directions', () => {
-  const moves = [...html.matchAll(/data-move="([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual([...moves].sort(), ['down', 'left', 'right', 'up']);
+test('the block is driven by swipes, not by an on-screen pad', () => {
+  assert.equal(html.includes('data-move'), false, 'the direction pad should be gone');
+  assert.match(app, /directionFromVector/);
+  assert.match(app, /pointerdown/);
+});
+
+test('the swap control sits where the pad used to and starts hidden', () => {
+  assert.match(html, /id="swapButton"[^>]*class="round-control swap-control"[^>]*hidden/);
+  assert.match(css, /\.swap-control\s*{[^}]*position:\s*absolute/);
+  assert.match(css, /\.swap-control\s*{[^}]*left:/);
+  assert.match(css, /\.swap-control\s*{[^}]*bottom:/);
+});
+
+// Regression: .round-control sets display:grid, which outranks the UA rule for
+// [hidden], so the swap button stayed on screen on stages with no teleport.
+test('hidden elements are hidden even when a class sets display', () => {
+  assert.match(css, /\[hidden\]\s*{\s*display:\s*none\s*!important;?\s*}/);
 });
 
 test('the app follows the host contract', () => {

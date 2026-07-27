@@ -24,6 +24,9 @@
 
 * { box-sizing: border-box; }
 
+/* Author display rules outrank the UA's [hidden] rule, so state it here once. */
+[hidden] { display: none !important; }
+
 html, body {
   margin: 0;
   height: 100%;
@@ -156,29 +159,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
   font-size: 20px;
 }
 
-.pad {
+/* Only shown while a teleport has the block split in two. */
+.swap-control {
   position: absolute;
   left: 14px;
   bottom: calc(env(safe-area-inset-bottom) + 18px);
-  display: grid;
-  grid-template-columns: repeat(2, 52px);
-  grid-template-rows: repeat(2, 52px);
-  gap: 6px;
-  opacity: 0.92;
+  width: 56px;
+  height: 56px;
+  font-size: 24px;
+  border-color: var(--accent);
 }
 
-.pad button {
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--card);
-  box-shadow: var(--shadow);
-  font-size: 22px;
-  line-height: 1;
-}
-
-.pad button:active, .round-control:active, .hud > button:active { transform: scale(0.94); }
+.round-control:active, .hud > button:active { transform: scale(0.94); }
 
 .modal {
   position: fixed;
@@ -355,6 +347,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .board-empty { display: block !important; color: var(--ink-soft); }
 
 @media (max-height: 620px) {
-  .pad { grid-template-columns: repeat(2, 46px); grid-template-rows: repeat(2, 46px); }
+  .swap-control { width: 48px; height: 48px; font-size: 20px; }
   .board-list { max-height: 120px; }
 }
