@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#d69e3e">
+  <title>Bloxorz</title>
+  <link rel="icon" href="cover.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="stylesheet" href="styles.css?v=1.0.0">
+  <script async src="https://usions.com/usion-sdk.js"></script>
+</head>
+<body>
+  <main class="game-shell">
+    <div id="boardWrap" class="board-wrap">
+      <canvas id="board" aria-label="Bloxorz puzzle board"></canvas>
+
+      <header class="top-rail">
+        <section class="hud" aria-live="polite">
+          <button id="stagesButton" type="button">
+            <span id="stageNumber">1 / 33</span>
+            <b id="stageCode">780464</b>
+          </button>
+          <div class="pill"><span data-i18n="moves">Moves</span><strong id="moveCount">0</strong></div>
+          <time id="stageTimer" class="pill timer" aria-label="Stage timer">00:00.000</time>
+        </section>
+        <p id="stageHint" class="hint"></p>
+      </header>
+
+      <nav class="control-rail" aria-label="Puzzle controls">
+        <button id="swapButton" class="round-control" type="button" aria-label="Switch cube" hidden><span aria-hidden="true">⇄</span></button>
+        <button id="resetButton" class="round-control" type="button" aria-label="Reset stage"><span aria-hidden="true">&#8635;</span></button>
+      </nav>
+
+      <div id="pad" class="pad" aria-label="Move the block">
+        <button type="button" data-move="left" aria-label="Roll north-west"><span aria-hidden="true">&#8598;</span></button>
+        <button type="button" data-move="up" aria-label="Roll north-east"><span aria-hidden="true">&#8599;</span></button>
+        <button type="button" data-move="down" aria-label="Roll south-west"><span aria-hidden="true">&#8601;</span></button>
+        <button type="button" data-move="right" aria-label="Roll south-east"><span aria-hidden="true">&#8600;</span></button>
+      </div>
+    </div>
+  </main>
+
+  <div id="winOverlay" class="modal" hidden>
+    <div class="modal-card">
+      <p class="eyebrow" data-i18n="solved">SOLVED</p>
+      <h2 id="winTitle">Nice roll.</h2>
+      <p id="winDetail"></p>
+      <section class="board-panel" aria-live="polite">
+        <div class="board-head">
+          <div class="board-scopes" role="tablist" aria-label="Leaderboard scope">
+            <button type="button" role="tab" aria-selected="true" data-leaderboard-scope="friends">FRIENDS</button>
+            <button type="button" role="tab" aria-selected="false" data-leaderboard-scope="global">GLOBAL</button>
+          </div>
+          <strong data-i18n="progressBoard">PROGRESS</strong>
+        </div>
+        <ol id="winBoardList" class="board-list"><li class="board-empty">Loading records&hellip;</li></ol>
+      </section>
+      <button id="nextButton" class="primary" type="button">Next stage</button>
+    </div>
+  </div>
+
+  <div id="stageOverlay" class="modal" hidden>
+    <div class="modal-card stage-modal">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow" data-i18n="campaign">CAMPAIGN</p>
+          <h2 data-i18n="choose">Choose a stage</h2>
+        </div>
+        <button id="closeStages" class="close-button" type="button" aria-label="Close">×</button>
+      </div>
+      <p id="campaignRecord" class="campaign-record"></p>
+      <div id="stageGrid" class="stage-grid"></div>
+      <form id="codeForm" class="code-form" autocomplete="off">
+        <label class="code-label" for="codeInput" data-i18n="codeLabel">Stage code</label>
+        <div class="code-row">
+          <input id="codeInput" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" aria-label="Stage code">
+          <button class="primary" type="submit" data-i18n="go">Go</button>
+        </div>
+        <p id="codeMessage" class="code-message" role="status"></p>
+      </form>
+      <section class="board-panel" aria-live="polite">
+        <div class="board-head">
+          <div class="board-scopes" role="tablist" aria-label="Leaderboard scope">
+            <button type="button" role="tab" aria-selected="true" data-leaderboard-scope="friends">FRIENDS</button>
+            <button type="button" role="tab" aria-selected="false" data-leaderboard-scope="global">GLOBAL</button>
+          </div>
+          <strong data-i18n="progressBoard">PROGRESS</strong>
+        </div>
+        <ol id="stageBoardList" class="board-list"><li class="board-empty">Loading records&hellip;</li></ol>
+      </section>
+    </div>
+  </div>
+
+  <script src="game-core.js?v=1.0.0"></script>
+  <script src="records.js?v=1.0.0"></script>
+  <script src="layout.js?v=1.0.0"></script>
+  <script src="render.js?v=1.0.0"></script>
+  <script src="app.js?v=1.0.0"></script>
+</body>
+</html>

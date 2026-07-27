@@ -1,0 +1,5 @@
+# levels/levels.json is pinned by SHA-256, so its bytes must survive a clone on
+# any platform. Keep the whole tree LF and never touch the binary icon.
+* text=auto eol=lf
+*.png binary
+*.svg text eol=lf

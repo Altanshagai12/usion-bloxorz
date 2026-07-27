@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Bloxorz">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6efe1"/>
+      <stop offset="1" stop-color="#ded3bd"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#sky)"/>
+
+  <!-- platform -->
+  <polygon points="376,250 256,310 256,330 376,270" fill="#a9a495"/>
+  <polygon points="136,250 256,310 256,330 136,270" fill="#8e8a7c"/>
+  <polygon points="256,190 376,250 256,310 136,250" fill="#d2cec2"/>
+  <g stroke="#b4b0a3" stroke-width="2" fill="none">
+    <path d="M296,210 L176,270"/>
+    <path d="M336,230 L216,290"/>
+    <path d="M216,210 L336,270"/>
+    <path d="M176,230 L296,290"/>
+  </g>
+
+  <!-- goal -->
+  <polygon points="336,238 360,250 336,262 312,250" fill="#26242a"/>
+
+  <!-- block -->
+  <polygon points="296,182 256,202 256,270 296,250" fill="#c08c34"/>
+  <polygon points="216,182 256,202 256,270 216,250" fill="#96682a"/>
+  <polygon points="256,162 296,182 256,202 216,182" fill="#e8b45a"/>
+</svg>

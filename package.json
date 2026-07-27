@@ -1,0 +1,14 @@
+{
+  "name": "usion-bloxorz",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test && node tools/validate-levels.mjs",
+    "levels:validate": "node tools/validate-levels.mjs",
+    "solve": "node scripts/solve-levels.js",
+    "icon:build": "node scripts/build-icon.js",
+    "publish:service": "node scripts/publish-service.js"
+  },
+  "engines": { "node": ">=20" }
+}
