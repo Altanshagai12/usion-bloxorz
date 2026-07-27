@@ -128,6 +128,14 @@
     return true;
   }
 
+  function goalCell(level) {
+    for (let y = 0; y < HEIGHT; y += 1) {
+      const x = level.tiles[y].indexOf(GOAL);
+      if (x >= 0) return { x, y };
+    }
+    return null;
+  }
+
   function blockCells(block) {
     if (!block) return [];
     if (block.orient === 'x') return [{ x: block.x, y: block.y }, { x: block.x + 1, y: block.y }];
@@ -333,6 +341,7 @@
     bridgeOpen,
     cells,
     createState,
+    goalCell,
     indexToCell,
     isBridgeTile,
     isSolid,

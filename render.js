@@ -64,6 +64,27 @@
     return `rgb(${color.map((channel) => Math.round(Math.max(0, Math.min(255, channel * amount)))).join(',')})`;
   }
 
+  // Lambert, normalised so a face pointing at the sky keeps the base colour.
+  const TOP_LIGHT = 0.45 + 0.55 * LIGHT[2];
+
+  function faceShade(normal) {
+    const lambert = Math.max(0, normal[0] * LIGHT[0] + normal[1] * LIGHT[1] + normal[2] * LIGHT[2]);
+    return (0.45 + 0.55 * lambert) / TOP_LIGHT;
+  }
+
+  // The camera yaws in quarter turns, so a face's normal turns with it.
+  function yawNormal(normal, yaw) {
+    const turned = Layout.rotate({ x: normal[0], y: normal[1] }, yaw);
+    return [turned.x, turned.y, normal[2]];
+  }
+
+  const facesCamera = (normal) => normal[0] + normal[1] + (normal[2] || 0) > 0.001;
+
+  const cameraDepth = (cell, yaw) => {
+    const seen = Layout.rotate(cell, yaw);
+    return seen.x + seen.y;
+  };
+
   function rotate(point, pivot, axis, angle) {
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
@@ -133,22 +154,34 @@
     ];
   }
 
+  // Only the two edges facing the camera need a skirt, and which two they are
+  // depends on the yaw.
+  const TILE_EDGES = [
+    { from: [1, 0], to: [1, 1], normal: [1, 0, 0] },
+    { from: [0, 1], to: [1, 1], normal: [0, 1, 0] },
+    { from: [0, 0], to: [0, 1], normal: [-1, 0, 0] },
+    { from: [0, 0], to: [1, 0], normal: [0, -1, 0] },
+  ];
+
   function drawTile(context, x, y, view, palette, color) {
-    const [top, right, bottom, left] = tileCorners(x, y, view);
     const drop = view.thickness;
-    context.fillStyle = shade(color, 0.72);
-    polygon(context, [right, bottom, { x: bottom.x, y: bottom.y + drop }, { x: right.x, y: right.y + drop }]);
-    context.fill();
-    context.fillStyle = shade(color, 0.55);
-    polygon(context, [left, bottom, { x: bottom.x, y: bottom.y + drop }, { x: left.x, y: left.y + drop }]);
-    context.fill();
+    for (const edge of TILE_EDGES) {
+      const normal = yawNormal(edge.normal, view.yaw);
+      if (!facesCamera(normal)) continue;
+      const from = Layout.project({ x: x + edge.from[0], y: y + edge.from[1], z: 0 }, view);
+      const to = Layout.project({ x: x + edge.to[0], y: y + edge.to[1], z: 0 }, view);
+      context.fillStyle = shade(color, faceShade(normal));
+      polygon(context, [from, to, { x: to.x, y: to.y + drop }, { x: from.x, y: from.y + drop }]);
+      context.fill();
+    }
+    const corners = tileCorners(x, y, view);
     context.fillStyle = shade(color, 1);
-    polygon(context, [top, right, bottom, left]);
+    polygon(context, corners);
     context.fill();
     context.strokeStyle = palette.edge;
     context.lineWidth = 1;
     context.stroke();
-    return { top, right, bottom, left };
+    return corners;
   }
 
   function tileCenter(x, y, view) {
@@ -244,7 +277,7 @@
         if (Core.tileAt(level, x, y) !== Core.VOID) cells.push({ x, y });
       }
     }
-    cells.sort((a, b) => a.x + a.y - (b.x + b.y));
+    cells.sort((a, b) => cameraDepth(a, view.yaw) - cameraDepth(b, view.yaw));
     for (const cell of cells) {
       const tile = Core.tileAt(level, cell.x, cell.y);
       const solid = Core.isSolid(level, state.bridgeMask, cell.x, cell.y);
@@ -290,12 +323,13 @@
       const moved = transform ? transform.apply(corner) : corner;
       return Layout.project(moved, view);
     });
-    for (const face of FACES) {
-      const normal = transform ? transform.normal(face.normal) : face.normal;
-      if (normal[0] + normal[1] + normal[2] <= 0.001) continue;
-      const lambert = Math.max(0, normal[0] * LIGHT[0] + normal[1] * LIGHT[1] + normal[2] * LIGHT[2]);
-      polygon(context, face.corners.map((index) => corners[index]));
-      context.fillStyle = shade(options.color || palette.block, 0.45 + 0.55 * lambert);
+    const visible = FACES
+      .map((face) => ({ face, normal: yawNormal(transform ? transform.normal(face.normal) : face.normal, view.yaw) }))
+      .filter((entry) => facesCamera(entry.normal));
+
+    for (const entry of visible) {
+      polygon(context, entry.face.corners.map((index) => corners[index]));
+      context.fillStyle = shade(options.color || palette.block, faceShade(entry.normal));
       context.fill();
       context.strokeStyle = palette.edge;
       context.lineWidth = 1;
@@ -304,10 +338,8 @@
     if (options.outline) {
       context.strokeStyle = options.outline;
       context.lineWidth = Math.max(2, view.halfWidth * 0.1);
-      for (const face of FACES) {
-        const normal = transform ? transform.normal(face.normal) : face.normal;
-        if (normal[0] + normal[1] + normal[2] <= 0.001) continue;
-        polygon(context, face.corners.map((index) => corners[index]));
+      for (const entry of visible) {
+        polygon(context, entry.face.corners.map((index) => corners[index]));
         context.stroke();
       }
     }

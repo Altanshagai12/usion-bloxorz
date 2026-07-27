@@ -110,6 +110,7 @@
   let state = null;
   let stageIndex = 0;
   let view = null;
+  let yaw = 0;
   let size = { width: 1, height: 1 };
   let animation = null;
   let frameHandle = 0;
@@ -285,7 +286,7 @@
       width: size.width,
       height: Math.max(140, size.height - inset.top - inset.bottom),
     };
-    view = Layout.fit(level.bounds, inner, { padding: 16 });
+    view = Layout.fit(level.bounds, inner, { padding: 16, yaw });
     view.originY += inset.top;
   }
 
@@ -373,13 +374,15 @@
     if (next) applyMove(next);
   }
 
-  function applyMove(direction) {
+  // Input arrives in camera space; the yaw turns it into a grid roll.
+  function applyMove(cameraDirection) {
     if (!level || !state) return;
     if (animation) {
-      queuedMove = direction;
+      queuedMove = cameraDirection;
       return;
     }
     if (state.status !== 'playing') return;
+    const direction = Layout.gridDirection(cameraDirection, yaw);
     const result = Core.move(level, state, direction);
     if (!result.moved) return;
     if (result.swapped) {
@@ -414,6 +417,8 @@
   function loadStage(index, options = {}) {
     stageIndex = Math.min(levels.length - 1, Math.max(0, index));
     level = levels[stageIndex];
+    // Face the stage the way the player has to solve it: spawn in front, goal away.
+    yaw = Layout.cameraYaw(level.spawn, Core.goalCell(level));
     state = Core.createState(level);
     animation = null;
     queuedMove = null;
