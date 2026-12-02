@@ -1,5 +1,9 @@
 .env*
+.claude
 .railway
 .vercel
 node_modules
 npm-debug.log*
+
+hosting-release/
+*.tar.gz

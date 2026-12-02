@@ -29,7 +29,9 @@ http.createServer((request, response) => {
   }
   response.writeHead(200, {
     'content-type': types[path.extname(filePath)] || 'application/octet-stream',
-    'cache-control': 'no-cache',
+    'cache-control': pathname.startsWith('/assets/')
+      ? 'public, max-age=31536000, immutable'
+      : 'no-cache',
     'x-content-type-options': 'nosniff',
     'referrer-policy': 'no-referrer',
   });

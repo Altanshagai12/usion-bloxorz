@@ -1,0 +1,23 @@
+{
+  "slug": "bloxorz",
+  "kind": "static",
+  "origin": "https://bloxorz.g3.usions.com",
+  "serviceId": "bloxorz-3046b81f",
+  "source": "https://github.com/Altanshagai12/usion-bloxorz",
+  "files": [
+    "index.html",
+    "styles.css",
+    "cover.svg",
+    "icon.png",
+    "app.js",
+    "audio.js",
+    "game-core.js",
+    "layout.js",
+    "level-source.js",
+    "records.js",
+    "render.js",
+    "levels",
+    "assets"
+  ],
+  "injectSdk": false
+}

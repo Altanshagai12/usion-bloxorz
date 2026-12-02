@@ -43,10 +43,10 @@ test('the icon is a valid 512px truecolour PNG', () => {
 
 test('the artwork lands where cover.svg puts it', () => {
   const image = decode(renderIcon());
-  assert.deepEqual(image.pixel(5, 5), [246, 239, 225]);
-  assert.deepEqual(image.pixel(256, 175), [232, 180, 90]);
-  assert.deepEqual(image.pixel(230, 230), [150, 104, 42]);
-  assert.deepEqual(image.pixel(336, 250), [38, 36, 42]);
+  assert.deepEqual(image.pixel(5, 5), [28, 40, 48]);
+  assert.deepEqual(image.pixel(256, 175), [185, 201, 207]);
+  assert.deepEqual(image.pixel(230, 230), [69, 81, 88]);
+  assert.deepEqual(image.pixel(336, 250), [2, 6, 8]);
 });
 
 test('the committed icon.png matches the builder', () => {

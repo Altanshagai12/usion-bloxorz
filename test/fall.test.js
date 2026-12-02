@@ -83,3 +83,21 @@ test('a straight drop still wobbles but never turns over', () => {
   assert.ok(normal[2] > 0.9, 'stays roughly upright');
   assert.ok(Render.fallTransform(plan, 1).apply({ x: 0, y: 0, z: 0 }).z < -20, 'and still falls out of frame');
 });
+
+test('the falling block is inserted immediately behind the tiles in front of its footprint', () => {
+  const stage = level(['bbbbbb'], [0, 0]);
+  const { result } = planFor(stage, ['right', 'right', 'right']);
+  assert.equal(Render.fallLayerDepth(result.state, 0), 5);
+  assert.equal(Render.fallLayerDepth(result.state, 2), -4, 'depth follows the stage camera yaw');
+});
+
+test('only the active split cube chooses the falling depth layer', () => {
+  const state = {
+    block: null,
+    cubes: [{ x: 1, y: 1 }, { x: 8, y: 4 }],
+    active: 1,
+  };
+  assert.equal(Render.fallLayerDepth(state, 0), 12);
+  state.active = 0;
+  assert.equal(Render.fallLayerDepth(state, 0), 2);
+});

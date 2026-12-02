@@ -13,7 +13,7 @@ const API_ORIGIN = 'https://mobile.mongolai.mn';
 const SERVICE = Object.freeze({
   name: 'Bloxorz',
   description: 'The original 33 Bloxorz stages. Roll the block and drop it into the hole.',
-  leaderboard: Object.freeze({ enabled: true, order: 'desc' }),
+  leaderboard: Object.freeze({ enabled: true, order: 'desc', metric: 'level' }),
 });
 
 function readSettings(env = process.env, { requireToken = true } = {}) {
@@ -75,7 +75,12 @@ async function publishService({ env = process.env, fetchImpl = fetch, argv = pro
     'Public registry verification',
   );
   const published = services.find((item) => item.id === settings.id);
-  if (!published || published.iframe_url !== payload.iframe_url || published.leaderboard?.enabled !== true) {
+  if (
+    !published
+    || published.iframe_url !== payload.iframe_url
+    || published.leaderboard?.enabled !== true
+    || published.leaderboard?.metric !== 'level'
+  ) {
     throw new Error('The public registry has not returned the new Bloxorz entry yet.');
   }
   return published;

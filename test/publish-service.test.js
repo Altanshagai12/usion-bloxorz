@@ -22,7 +22,7 @@ test('settings are validated before anything is sent', () => {
 test('the payload registers a leaderboard game at the deployed origin', () => {
   const payload = servicePayload(readSettings(env));
   assert.equal(payload.iframe_url, 'https://bloxorz.example.com/');
-  assert.deepEqual(payload.leaderboard, { enabled: true, order: 'desc' });
+  assert.deepEqual(payload.leaderboard, { enabled: true, order: 'desc', metric: 'level' });
   assert.equal(payload.image, undefined);
   assert.match(payload.description, /33/);
 
@@ -44,7 +44,11 @@ test('a dry run needs no token and sends nothing', async () => {
 
 test('publishing puts the entry and then verifies the public registry', async () => {
   const seen = [];
-  const entry = { id: 'bloxorz-33', iframe_url: 'https://bloxorz.example.com/', leaderboard: { enabled: true, order: 'desc' } };
+  const entry = {
+    id: 'bloxorz-33',
+    iframe_url: 'https://bloxorz.example.com/',
+    leaderboard: { enabled: true, order: 'desc', metric: 'level' },
+  };
   const service = await publishService({
     env,
     argv: ['node', 'publish-service.js'],

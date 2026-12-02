@@ -5,13 +5,15 @@
   const Records = window.BloxorzRecords;
   const Layout = window.BloxorzLayout;
   const Render = window.BloxorzRender;
+  const Audio = window.BloxorzAudio;
 
   const PROGRESS_KEY = 'bloxorz-progress-v1';
   const RECORDS_KEY = 'bloxorz-stage-records-v1';
+  const ATTEMPTS_KEY = 'bloxorz-stage-attempts-v1';
   const LEVELS_URL = 'levels/levels.json';
-  const ROLL_MS = 135;
+  const ROLL_MS = 165;
   const FALL_MS = 620;
-  const WIN_MS = 420;
+  const WIN_MS = 1050;
   // Room for the HUD above and the round controls below. On a wide screen those
   // live in the corners the board never reaches, so the board can grow instead.
   const INSETS = { portrait: { top: 108, bottom: 88 }, landscape: { top: 74, bottom: 68 } };
@@ -23,6 +25,7 @@
       campaign: 'CAMPAIGN',
       choose: 'Choose a stage',
       progressBoard: 'PROGRESS',
+      levelTime: (stage) => `LEVEL ${stage} TIME`,
       codeLabel: 'Stage code',
       go: 'Go',
       friends: 'FRIENDS',
@@ -31,7 +34,8 @@
       next: 'Next stage',
       backToStages: 'Choose a stage',
       personalBest: 'Best',
-      newRecord: 'New record',
+      newRecord: 'First clear recorded',
+      firstClear: 'First clear',
       moveLine: (moves) => `${moves} moves ·`,
       cleared: (count) => `Cleared ${count} / ${Records.STAGE_COUNT}`,
       campaignBest: 'Full campaign',
@@ -41,6 +45,8 @@
       noGlobal: 'No global records yet',
       loading: 'Loading records…',
       stageLabel: (stage) => `Stage ${stage}`,
+      soundOn: 'Mute sound',
+      soundOff: 'Turn sound on',
       hints: {
         plain: 'Swipe to roll the block into the hole — it only drops in standing on end.',
         soft: 'Round switches fire under any part of the block.',
@@ -56,6 +62,7 @@
       campaign: 'АЯН',
       choose: 'Үе сонго',
       progressBoard: 'ЯВЦ',
+      levelTime: (stage) => `${stage}-Р ҮЕИЙН ХУГАЦАА`,
       codeLabel: 'Үеийн код',
       go: 'Очих',
       friends: 'НАЙЗУУД',
@@ -64,7 +71,8 @@
       next: 'Дараагийн үе',
       backToStages: 'Үе сонгох',
       personalBest: 'Дээд амжилт',
-      newRecord: 'Шинэ амжилт',
+      newRecord: 'Анхны хугацаа хадгалагдлаа',
+      firstClear: 'Анх давсан',
       moveLine: (moves) => `${moves} нүүдэл ·`,
       cleared: (count) => `${count} / ${Records.STAGE_COUNT} үе давсан`,
       campaignBest: 'Бүтэн аян',
@@ -74,6 +82,8 @@
       noGlobal: 'Global рекорд хараахан алга',
       loading: 'Рекорд ачаалж байна…',
       stageLabel: (stage) => `${stage}-р үе`,
+      soundOn: 'Дуу хаах',
+      soundOff: 'Дуу нээх',
       hints: {
         plain: 'Шудран блокоо нүх рүү унага — зөвхөн босоо байрлалд л ордог.',
         soft: 'Дугуй товч блокийн аль ч хэсэгт дарагдана.',
@@ -93,6 +103,7 @@
   const moveCount = document.getElementById('moveCount');
   const stageTimer = document.getElementById('stageTimer');
   const stageHint = document.getElementById('stageHint');
+  const soundButton = document.getElementById('soundButton');
   const swapButton = document.getElementById('swapButton');
   const winOverlay = document.getElementById('winOverlay');
   const stageOverlay = document.getElementById('stageOverlay');
@@ -100,6 +111,7 @@
   const codeForm = document.getElementById('codeForm');
   const codeInput = document.getElementById('codeInput');
   const codeMessage = document.getElementById('codeMessage');
+  const sound = Audio.create();
 
   let sdk = null;
   let language = 'en';
@@ -116,6 +128,7 @@
   let frameHandle = 0;
   let queuedMove = null;
   let records = Records.empty();
+  let attempts = Records.emptyAttempts();
   let completed = [];
   let unlocked = 1;
   let progressReady = false;
@@ -125,6 +138,7 @@
   let startedAt = 0;
   let timerRunning = false;
   let timerHandle = 0;
+  let lastAttemptCheckpointAt = 0;
   let leaderboardScope = 'friends';
   const leaderboardCache = { friends: [], global: [] };
   const leaderboardCacheAt = { friends: 0, global: 0 };
@@ -208,17 +222,32 @@
     },
   };
 
+  const attemptStorage = {
+    async get() {
+      const local = localValue(ATTEMPTS_KEY);
+      if (!sdk?.cloud?.get) return Records.normalizeAttempts(local);
+      try {
+        return Records.mergeAttempts(await sdk.cloud.get(ATTEMPTS_KEY), local);
+      } catch {
+        return Records.normalizeAttempts(local);
+      }
+    },
+    async set(value) {
+      const normalized = Records.normalizeAttempts(value);
+      try { localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(normalized)); } catch {}
+      if (sdk?.cloud?.set) await sdk.cloud.set(ATTEMPTS_KEY, normalized);
+    },
+  };
+
   function submitProgress() {
     if (!sdk?.leaderboard?.submit) return Promise.resolve();
     const summary = Records.summary(records);
-    const stage = Records.progressStage(completed, stageIndex + 1);
-    return sdk.leaderboard.submit(stage, {
-      format: 'bloxorz-progress-v1',
+    const stage = Math.max(unlocked, Records.progressStage(completed, stageIndex + 1));
+    return sdk.leaderboard.submit(Records.progressScore(completed, stage), {
+      ...Records.leaderboardMetadata(records),
       stage,
-      cleared: summary.cleared,
-      complete: summary.complete,
-      totalBestMs: summary.totalBestMs,
-      totalMoves: summary.totalMoves,
+      totalFirstMs: summary.totalBestMs,
+      totalFirstMoves: summary.totalMoves,
     });
   }
 
@@ -243,6 +272,16 @@
     document.querySelectorAll('[data-leaderboard-scope]').forEach((button) => {
       button.textContent = button.dataset.leaderboardScope === 'friends' ? t.friends : t.global;
     });
+    paintLeaderboardTitles();
+    paintSoundButton();
+  }
+
+  function paintSoundButton() {
+    const enabled = sound.isEnabled();
+    soundButton.setAttribute('aria-pressed', String(enabled));
+    soundButton.setAttribute('aria-label', enabled ? t.soundOn : t.soundOff);
+    soundButton.classList.toggle('is-muted', !enabled);
+    soundButton.querySelector('span').textContent = enabled ? '◖))' : '◖×';
   }
 
   function elapsed() {
@@ -250,7 +289,12 @@
   }
 
   function paintTimer() {
-    stageTimer.textContent = Records.formatDuration(elapsed());
+    const duration = elapsed();
+    stageTimer.textContent = Records.formatDuration(duration);
+    if (timerRunning && Date.now() - lastAttemptCheckpointAt >= 1000) {
+      lastAttemptCheckpointAt = Date.now();
+      saveAttemptSnapshot({ remote: false });
+    }
   }
 
   function startTimer() {
@@ -273,6 +317,25 @@
     stopTimer();
     elapsedMs = 0;
     paintTimer();
+  }
+
+  function attemptElapsed(stage = level?.stage) {
+    return attempts.stages[String(stage)]?.elapsedMs || 0;
+  }
+
+  function saveAttemptSnapshot({ remote = true } = {}) {
+    if (!level || records.stages[String(level.stage)]) return Promise.resolve();
+    const duration = elapsed();
+    if (duration <= 0) return Promise.resolve();
+    attempts = Records.saveAttempt(attempts, level.stage, duration);
+    try { localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(attempts)); } catch {}
+    return remote ? attemptStorage.set(attempts).catch(() => {}) : Promise.resolve();
+  }
+
+  function pauseAndSaveAttempt() {
+    if (!level) return Promise.resolve();
+    stopTimer();
+    return saveAttemptSnapshot();
   }
 
   // The clock belongs to the attempt, so it only runs on a live board.
@@ -342,6 +405,7 @@
     if (finished.kind === 'roll') {
       const events = finished.events;
       if (events.fell) {
+        sound.play('fall', { shattered: !!events.shattered });
         startAnimation({
           kind: 'fall',
           from: state,
@@ -352,7 +416,12 @@
         });
         return;
       }
+      sound.play('impact', { upright: state.block?.orient === 'up' });
+      if (events.bridges.length) sound.play('switch');
+      if (events.split) sound.play('split');
+      if (events.merged) sound.play('merge');
       if (events.won) {
+        sound.play('portal');
         startAnimation({ kind: 'win', from: state, duration: WIN_MS });
         return;
       }
@@ -365,6 +434,7 @@
       return;
     }
     if (finished.kind === 'win') {
+      sound.play('win');
       completeStage();
     }
   }
@@ -388,6 +458,7 @@
     if (!result.moved) return;
     if (result.swapped) {
       state = result.state;
+      sound.play('ui');
       draw();
       return;
     }
@@ -395,6 +466,7 @@
     const from = result.from;
     const index = from.cubes ? from.active : -1;
     state = result.state;
+    sound.play('roll', { cube: !!from.cubes });
     startAnimation({
       kind: 'roll',
       from,
@@ -416,6 +488,7 @@
   }
 
   function loadStage(index, options = {}) {
+    pauseAndSaveAttempt();
     stageIndex = Math.min(levels.length - 1, Math.max(0, index));
     level = levels[stageIndex];
     // Face the stage the way the player has to solve it: spawn in front, goal away.
@@ -424,20 +497,33 @@
     animation = null;
     queuedMove = null;
     resetTimer();
+    if (!records.stages[String(level.stage)]) elapsedMs = attemptElapsed(level.stage);
     stageNumber.textContent = `${level.stage} / ${Records.STAGE_COUNT}`;
     stageCode.textContent = level.code;
     stageHint.textContent = hintFor(level);
     winOverlay.hidden = true;
+    paintTimer();
+    paintLeaderboardTitles();
     computeView();
     draw();
     if (options.persist !== false) persistProgress();
+    resumeTimer();
   }
 
   function restartStage() {
+    const keepFirstAttempt = !records.stages[String(level.stage)];
+    const savedElapsed = elapsed();
+    stopTimer();
     state = Core.createState(level);
     animation = null;
     queuedMove = null;
-    resetTimer();
+    if (keepFirstAttempt) {
+      elapsedMs = savedElapsed;
+      saveAttemptSnapshot();
+      resumeTimer();
+    } else {
+      resetTimer();
+    }
     draw();
   }
 
@@ -445,6 +531,7 @@
     const time = stopTimer();
     const result = Records.update(records, level.stage, time, state.moves);
     records = result.records;
+    attempts = Records.clearAttempt(attempts, level.stage);
     if (!completed.includes(level.stage)) completed.push(level.stage);
     completed.sort((a, b) => a - b);
     unlocked = Math.min(Records.STAGE_COUNT, Math.max(unlocked, level.stage + 1));
@@ -454,15 +541,16 @@
       `${t.moveLine(state.moves)} ${Records.formatDuration(time)}`,
       result.isFirstClear || result.isNewBest
         ? t.newRecord
-        : `${t.personalBest}: ${Records.formatDuration(result.current.bestMs)}`,
+        : `${t.firstClear}: ${Records.formatDuration(result.current.bestMs)}`,
     ].join(' · ');
     nextButton.textContent = stageIndex === levels.length - 1 ? t.backToStages : t.next;
-    renderLeaderboard(leaderboardCache[leaderboardScope]);
+    renderLeaderboardLoading();
     winOverlay.hidden = false;
 
     await Promise.allSettled([
       persistProgress(),
       recordStorage.set(records),
+      attemptStorage.set(attempts),
       submitProgress(),
     ]);
     refreshLeaderboard(true);
@@ -497,27 +585,46 @@
 
   function renderLeaderboard(entries) {
     const lists = [document.getElementById('winBoardList'), document.getElementById('stageBoardList')];
+    const stageRecords = Records.stageEntries(entries, level?.stage);
     for (const list of lists) {
       list.replaceChildren();
-      if (!entries || !entries.length) {
+      if (!stageRecords.length) {
         const empty = document.createElement('li');
         empty.className = 'board-empty';
         empty.textContent = leaderboardScope === 'global' ? t.noGlobal : t.noFriends;
         list.appendChild(empty);
         continue;
       }
-      entries.slice(0, 50).forEach((entry, index) => {
+      stageRecords.slice(0, 50).forEach((entry, index) => {
         const item = document.createElement('li');
         const rank = document.createElement('span');
         const name = document.createElement('b');
         const score = document.createElement('em');
-        rank.textContent = String(entry.rank || index + 1);
+        rank.textContent = String(entry.stageRank || index + 1);
         name.textContent = entry.name || '—';
-        score.textContent = t.stageLabel(Math.max(1, Math.round(Number(entry.score) || 1)));
+        score.textContent = Records.formatDuration(entry.milliseconds);
         if (entry.is_me) item.classList.add('is-me');
         item.append(rank, name, score);
         list.appendChild(item);
       });
+    }
+  }
+
+  function renderLeaderboardLoading() {
+    for (const id of ['winBoardList', 'stageBoardList']) {
+      const list = document.getElementById(id);
+      const item = document.createElement('li');
+      item.className = 'board-empty';
+      item.textContent = t.loading;
+      list.replaceChildren(item);
+    }
+  }
+
+  function paintLeaderboardTitles() {
+    if (!level) return;
+    for (const id of ['winBoardTitle', 'stageBoardTitle']) {
+      const title = document.getElementById(id);
+      if (title) title.textContent = t.levelTime(level.stage);
     }
   }
 
@@ -534,7 +641,7 @@
       return;
     }
     try {
-      const entries = await fetchEntries.call(sdk.leaderboard, { limit: 50 });
+      const entries = await fetchEntries.call(sdk.leaderboard, { limit: 200 });
       if (request !== leaderboardRequest || scope !== leaderboardScope) return;
       leaderboardCache[scope] = Array.isArray(entries) ? entries : [];
       leaderboardCacheAt[scope] = Date.now();
@@ -565,26 +672,38 @@
     const pack = await fetch(LEVELS_URL, { cache: 'no-cache' }).then((response) => response.json());
     levels = Core.parsePack(pack);
 
-    const [remoteProgress, savedRecords] = await Promise.all([
+    const [remoteProgress, savedRecords, savedAttempts] = await Promise.all([
       storage.get(PROGRESS_KEY),
       recordStorage.get(),
+      attemptStorage.get(),
     ]);
     const progress = mergeProgress(remoteProgress, localValue(PROGRESS_KEY));
     records = Records.normalize(savedRecords);
-    completed = progress.completed;
-    unlocked = progress.unlocked;
+    attempts = Records.normalizeAttempts(savedAttempts);
+    const recordedStages = Object.keys(records.stages).map(Number);
+    completed = [...new Set([...progress.completed, ...recordedStages])].sort((a, b) => a - b);
+    const furthestRecord = recordedStages.length ? Math.max(...recordedStages) : 0;
+    unlocked = Math.min(Records.STAGE_COUNT, Math.max(progress.unlocked, furthestRecord + 1));
+    for (const stage of recordedStages) attempts = Records.clearAttempt(attempts, stage);
     progressReady = true;
 
     resize();
     loadStage(progress.currentStage - 1, { persist: false });
     persistProgress();
     recordStorage.set(records).catch(() => {});
+    attemptStorage.set(attempts).catch(() => {});
     submitProgress().then(() => refreshLeaderboard(true)).catch(() => {});
   }
 
   document.getElementById('stagesButton').addEventListener('click', openStageMenu);
+  soundButton.addEventListener('click', () => {
+    const enabled = sound.toggle();
+    paintSoundButton();
+    if (enabled) sound.play('ui');
+  });
   document.getElementById('resetButton').addEventListener('click', () => {
     if (state?.status === 'won') return;
+    sound.play('reset');
     restartStage();
   });
   swapButton.addEventListener('click', () => applyMove('swap'));
@@ -631,6 +750,7 @@
   };
 
   document.addEventListener('keydown', (event) => {
+    sound.unlock();
     if (event.target instanceof HTMLInputElement) return;
     if (!winOverlay.hidden || !stageOverlay.hidden) return;
     const move = KEYS[event.key] || KEYS[event.key.toLowerCase?.()];
@@ -649,6 +769,7 @@
 
   let pointerStart = null;
   canvas.addEventListener('pointerdown', (event) => {
+    sound.unlock();
     pointerStart = { x: event.clientX, y: event.clientY, at: performance.now() };
   });
   canvas.addEventListener('pointerup', (event) => {
@@ -669,8 +790,12 @@
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', resize);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stopTimer();
+    if (document.hidden) pauseAndSaveAttempt();
     else resumeTimer();
+  });
+  window.addEventListener('pagehide', () => {
+    stopTimer();
+    saveAttemptSnapshot({ remote: false });
   });
 
   let started = false;

@@ -4,6 +4,26 @@
 (dependency) байхгүй Canvas изометр рендер, Usion SDK-аар дамжсан хэл/загвар,
 үүлэн хадгалалт болон Game Center leaderboard-тай.
 
+## Metal Edition UI
+
+- Gunmetal/steel материалтай canvas хавтан, brushed chrome блок, cyan edge accent
+- Хавтан бүрийн бараан ирмэг ба дотор highlight-аар grid нүднүүд бүх theme-д ялгарна
+- HUD, controls, stage selector, leaderboard бүгд нэг industrial metal дизайнтай
+- Web Audio API-аар roll, metal impact, switch, split/merge, fall, fragile break,
+  victory sound үүсгэнэ; гаднын audio asset шаардахгүй
+- Дуу асаах/хаах сонголт төхөөрөмж дээр хадгалагдана
+- `cover.svg` болон production `icon.png` нь тоглоомын шинэ chrome материалтай таарна
+- Atmospheric sky gradient, board-ийн хэмжээ дагасан underside glow ба алсын сүүдэр нь
+  тавцанг орон зайд хөвж буй мэт харагдуулна
+- Landing sound нь low-frequency weight, plate resonance, high-frequency metal ring,
+  transient noise гэсэн олон давхар synthesized impact ашиглана
+- `assets/galaxy-background-v1.png` нь ImageGen-ээр тусгайлан үүсгэсэн responsive
+  teal–violet nebula орчин; төвийн negative space нь тавцангийн уншигдах байдлыг хадгална
+- Goal animation нь portal vortex, orbit particle, rim glow, block-ийн гадаргаас дээших
+  бодит visible-height occlusion болон portal→victory audio дараалалтай
+- Тавцангийн canvas 6.4 секундийн маш бага amplitude-тай float cycle ашиглаж,
+  доорх aura эсрэг phase-аар амьсгална; reduced-motion тохиргоонд animation унтарна
+
 > Usions (`usionthemobile`) repo руу нэг ч мөр код нэмэгдээгүй. Энэ тоглоом нь
 > тусдаа host хийгддэг iframe mini app бөгөөд зөвхөн **service registry**-д
 > бүртгүүлснээр платформ дээр гарч ирдэг. Дэлгэрэнгүйг [Usion дээр
@@ -53,9 +73,11 @@ Switch бүр `on` / `off` / `onoff` үйлдлээр гүүрүүдийг уд�
 - `Usion.init(config)` ирсний дараа эхэлнэ; host-оос гадуур бол аюулгүй fallback
 - Host-ын хэл (`en` / `mn`) болон гэрэл/харанхуй загварыг дагана
 - `Usion.storage` — явц (нээгдсэн үе, давсан үеүд, сүүлд тоглосон үе)
-- `Usion.cloud` — үе тус бүрийн хамгийн сайн хугацаа, нүүдлийн тоо
-- `Usion.leaderboard.submit(stage, …)` — хүрсэн үеийн дугаараар (1–33) friends
-  болон global самбарт
+- `Usion.cloud` — үе тус бүрийн анх давсан хугацаа болон дуусгаагүй оролдлогын elapsed time
+- Дуусгаагүй үеэс гарвал хугацаа хадгалагдаж, буцаж ороход үргэлжилнэ; reset/fall нь анхны
+  clear хүртэл цагийг тэглэхгүй
+- `Usion.leaderboard.submit(stage, metadata)` — Game Center-д хүрсэн үеийг (1–33) харуулж,
+  metadata дахь level тус бүрийн анхны хугацаагаар тоглоом дотор friends/global самбарыг эрэмбэлнэ
 - Төлбөр авахгүй (`cost: 0`), multiplayer биш
 
 ## Локал ажиллуулах
@@ -104,7 +126,7 @@ object-ийн key нь эх Flash өгөгдлийн column-major индекс (
 | Host | Railway — `usion-bloxorz` project/service (Uuganbayar's Projects), `npm start`, healthcheck `/health` |
 | Domain port | 8080 — Railway `PORT`-той таарах ёстой, эс бөгөөс edge 502 өгнө |
 | Usion service id | `bloxorz-3046b81f` (`service_type: game`, published) |
-| Leaderboard | `enabled: true`, `order: desc` — оноо нь хүрсэн үе (1–33) |
+| Leaderboard | `enabled: true`, `order: desc`, `metric: level` — Game Center-д хүрсэн үе; тоглоом дотор анхны хугацаа |
 | Icon | `/icon.png` (`npm run icon:build`-аар `cover.svg`-ээс үүсдэг) |
 
 `usionthemobile` repo-д ямар ч өөрчлөлт ороогүй — тоглоом registry-д бүртгэгдсэн

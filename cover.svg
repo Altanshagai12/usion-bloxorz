@@ -1,17 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Bloxorz">
   <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#f6efe1"/>
-      <stop offset="1" stop-color="#ded3bd"/>
+    <radialGradient id="sky" cx="50%" cy="42%" r="72%">
+      <stop offset="0" stop-color="#263640"/>
+      <stop offset="0.55" stop-color="#0e1419"/>
+      <stop offset="1" stop-color="#040609"/>
+    </radialGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4c5960"/>
+      <stop offset="0.3" stop-color="#9aa8ae"/>
+      <stop offset="0.52" stop-color="#56636a"/>
+      <stop offset="0.76" stop-color="#87969d"/>
+      <stop offset="1" stop-color="#39444b"/>
     </linearGradient>
+    <linearGradient id="chrome" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#526068"/>
+      <stop offset="0.3" stop-color="#d3e0e5"/>
+      <stop offset="0.5" stop-color="#718087"/>
+      <stop offset="0.72" stop-color="#b9c9cf"/>
+      <stop offset="1" stop-color="#455158"/>
+    </linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
   <rect width="512" height="512" rx="96" fill="url(#sky)"/>
+  <path d="M96 111H416" stroke="#62e6ff" stroke-opacity=".22" stroke-width="2" filter="url(#glow)"/>
 
   <!-- platform -->
-  <polygon points="376,250 256,310 256,330 376,270" fill="#a9a495"/>
-  <polygon points="136,250 256,310 256,330 136,270" fill="#8e8a7c"/>
-  <polygon points="256,190 376,250 256,310 136,250" fill="#d2cec2"/>
-  <g stroke="#b4b0a3" stroke-width="2" fill="none">
+  <polygon points="376,250 256,310 256,330 376,270" fill="#39444b"/>
+  <polygon points="136,250 256,310 256,330 136,270" fill="#293239"/>
+  <polygon points="256,190 376,250 256,310 136,250" fill="url(#steel)"/>
+  <g stroke="#dcebf0" stroke-opacity=".28" stroke-width="2" fill="none">
     <path d="M296,210 L176,270"/>
     <path d="M336,230 L216,290"/>
     <path d="M216,210 L336,270"/>
@@ -19,10 +36,10 @@
   </g>
 
   <!-- goal -->
-  <polygon points="336,238 360,250 336,262 312,250" fill="#26242a"/>
+  <polygon points="336,238 360,250 336,262 312,250" fill="#020608" stroke="#62e6ff" stroke-opacity=".8"/>
 
   <!-- block -->
-  <polygon points="296,182 256,202 256,270 296,250" fill="#c08c34"/>
-  <polygon points="216,182 256,202 256,270 216,250" fill="#96682a"/>
-  <polygon points="256,162 296,182 256,202 216,182" fill="#e8b45a"/>
+  <polygon points="296,182 256,202 256,270 296,250" fill="#718087" stroke="#dcebf0" stroke-opacity=".24"/>
+  <polygon points="216,182 256,202 256,270 216,250" fill="#455158" stroke="#dcebf0" stroke-opacity=".18"/>
+  <polygon points="256,162 296,182 256,202 216,182" fill="url(#chrome)" stroke="#e9f5f8" stroke-opacity=".52"/>
 </svg>
